@@ -3,3 +3,4 @@ Python,
 __pycache__/, 
 .venv/, 
 node_modules/
+__pycache__/*.pyc
