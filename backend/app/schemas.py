@@ -44,7 +44,16 @@ class Recommendation(BaseModel):
 class InvestigationResponse(BaseModel):
     id : int
     question : str
+    category : str | None = None
+    region : str | None = None
     status : InvestigationStatus
     created_at : datetime
     findings : list[Finding] = []
     recommendation : Recommendation | None=None
+
+class InvestigationStatusResponse(BaseModel):
+    id: int
+    status : InvestigationStatus
+
+class InvestigationStatusUpdate(BaseModel):
+    status : InvestigationStatus
