@@ -41,13 +41,13 @@ def get_investigation(investigation_id:int):
 
     return InvestigationResponse(
         id=1,
-        question="why did the sales drop in october",
+        question="how did body has decompaosed 15 days earlier",
         status=InvestigationStatus.COMPLETED,
         created_at=datetime.now(timezone.utc),
         findings = [
             Finding(
                 id=1,
-                statement = "South Home Decor revenue fell about 20% in October.",
+                statement = "person died due to intake of cynaide",
                 source_type = "data",
                 source_ref = "sales.csv",
                 date_range = DateRange(start="2026-10-01",end="2026-10-31")
@@ -55,16 +55,16 @@ def get_investigation(investigation_id:int):
 
             Finding(
                 id=2,
-                statement="Supplier reported a delayed shipment of the Ceramic Planter Set.",
+                statement="the room temparature was humide .",
                 source_type = "document",
                 source_ref = "supplier_delay_email.pdf"
             ),
         ],
 
         recommendation=Recommendation(
-            action = "Create task: Restock Ceramic Planter Set in the South region",
+            action = "take the body for an autopsy",
             confidence  = "medium",
-            uncertainty = "Cannot separate the stockout effect from the paused campaign.",
+            uncertainty = "the body was of male gender",
             finding_ids = [1,2]
         )
     )
