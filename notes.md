@@ -14,3 +14,10 @@ Day 4:
 - learned how to save the id and increase them gradually 
 - added RAM memory where all the investigation is stored
 - added filtering of status and fetching the investigation by Query lib
+
+
+Day 5:
+- created postgresql schema and seed data 
+- learent select , join , group by , order , performing aggrigation fun
+- date truncating and seperating date and time 
+ - group by is bit confusing , but group is bit easy where i need to perform sum or count and want to group on category data 

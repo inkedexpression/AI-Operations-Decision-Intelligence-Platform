@@ -20,3 +20,8 @@ FastAPI, PostgreSQL (pgvector), Redis, LangGraph, React, Docker
 
 ## Roadmap
 See docs/project-brief.md
+
+## Database setup
+createdb brightcart
+psql brightcart -f backend/sql/schema.sql
+psql brightcart -f backend/sql/seed.sql
