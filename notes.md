@@ -20,4 +20,8 @@ Day 5:
 - created postgresql schema and seed data 
 - learent select , join , group by , order , performing aggrigation fun
 - date truncating and seperating date and time 
- - group by is bit confusing , but group is bit easy where i need to perform sum or count and want to group on category data 
+- group by is bit confusing , but group is bit easy where i need to perform sum or count and want to group on category data 
+
+Day 6:
+- very confusing day , heavy and adv topic , where i had to connect python and psql and make seperate file so they can communicate and update 
+- building model.py was easy part , where i had to mention how and what types of column needed

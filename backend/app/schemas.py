@@ -1,7 +1,7 @@
 from typing import Literal
 from datetime import date , datetime
 from enum import Enum
-from pydantic import BaseModel , model_validator , Field
+from pydantic import BaseModel , model_validator , Field , ConfigDict
 
 class InvestigationStatus(str , Enum):
     RUNNING = "running"
@@ -34,12 +34,14 @@ class Finding(BaseModel):
     source_ref : str
     date_range : DateRange | None = None
     supported : bool = True
+    model_config = ConfigDict(from_attributes=True) # lets SQLAlchemy read the values from the object's atribute
 
 class Recommendation(BaseModel):
     action : str
     confidence : Literal['low','medium','high']
     uncertainty : str
     finding_ids : list[int] = Field(min_length=1)
+    model_config = ConfigDict(from_attributes=True)
 
 class InvestigationResponse(BaseModel):
     id : int
@@ -50,6 +52,7 @@ class InvestigationResponse(BaseModel):
     created_at : datetime
     findings : list[Finding] = []
     recommendation : Recommendation | None=None
+    model_config = ConfigDict(from_attributes=True)
 
 class InvestigationStatusResponse(BaseModel):
     id: int
