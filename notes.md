@@ -25,3 +25,8 @@ Day 5:
 Day 6:
 - very confusing day , heavy and adv topic , where i had to connect python and psql and make seperate file so they can communicate and update 
 - building model.py was easy part , where i had to mention how and what types of column needed
+
+Day 7:
+- data analysis was easy bcz of the previous experience.
+- made filter acording to dates , category , products , region 
+- did analysis on sales drop by month , region , products
