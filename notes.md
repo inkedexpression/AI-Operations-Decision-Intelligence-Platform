@@ -30,3 +30,8 @@ Day 7:
 - data analysis was easy bcz of the previous experience.
 - made filter acording to dates , category , products , region 
 - did analysis on sales drop by month , region , products
+
+Day 8:
+- made redis caching for analysis summary 
+- used GET , SET , DEL and TTL
+- connected it to the endpoint 

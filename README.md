@@ -25,3 +25,7 @@ See docs/project-brief.md
 createdb brightcart
 psql brightcart -f backend/sql/schema.sql
 psql brightcart -f backend/sql/seed.sql
+
+## Redis setup
+brew install redis
+brew services start redis

@@ -15,6 +15,10 @@ from app.schemas import (
     InvestigationResponse
 )
 
+import time
+from app import analysis
+from app.cache import cache_clear , cache_get , cache_set
+
 # Create any missing tables when the app starts.
 Base.metadata.create_all(engine)
 
@@ -127,3 +131,65 @@ def add_demo_results(investigation_id:int,db:Session=Depends(get_db)):
     db.commit()
     db.refresh(row)
     return row
+
+
+@app.get('/analysis/monthly-revenue')
+def monthly_revenue(
+    region:str|None=None,
+    category:str|None=None,
+    product:str|None=None,
+):
+    started = time.perf_counter()
+
+    # key that is unique to this question
+    key = f"analysis:monthly:{region}:{category}:{product}"
+
+    # cacge hit , return saved answer
+    saved = cache_get(key)
+    if saved is not None:
+        ms = round((time.perf_counter() - started)*1000,1)
+        return {'cached':True,'ms':ms,'data':saved}
+
+
+    df = analysis.load_sales()
+    df = analysis.filter_sales(df,region=region,product=product,category=category)
+    result = analysis.monthly_change(df)
+
+    #1st month has no pct_change so it provides Null
+    #json cant store null so python turns it into None
+    result = result.astype(object).where(result.notna(),None)
+    data = result.to_dict(orient='records')
+
+    cache_set(key,data)
+    ms = round((time.perf_counter()-started)*1000,1)
+    return {'cached':False,'ms':ms,'data':data}
+
+
+
+@app.get("/analysis/revenue-by-product")
+def revenue_by_product(region:str):
+    started = time.perf_counter()
+
+    key = f"analysis:product:{region}"
+
+    saved = cache_get(key)
+    if saved is not None:
+        ms = round((time.perf_counter()-started)*1000,1)
+        return {'cached':True,'ms':ms,'data':saved}
+
+    
+    df = analysis.load_sales()
+    df = analysis.filter_sales(df,region=region)
+    result = analysis.revenue_by_product(df)
+
+    data = result.to_dict(orient='records')
+
+    cache_set(key,data)
+    ms = round((time.perf_counter()-started)*1000,1)
+    return {'cached':False,'ms':ms,'data':data}
+
+
+
+@app.delete('/analysis/cache')
+def clear_analysis_cache():
+    return {'delete_keys':cache_clear()}
