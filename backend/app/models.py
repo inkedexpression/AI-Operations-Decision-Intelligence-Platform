@@ -11,6 +11,7 @@ class InvestigationDB(Base):
     __tablename__ = "investigations"
 
     id : Mapped[int] = mapped_column(primary_key=True)
+    owner_id : Mapped[int] = mapped_column(ForeignKey("users.id"))
     question : Mapped[str] = mapped_column(Text)
     region : Mapped[str | None] = mapped_column(String,default=None)
     category : Mapped[str | None] = mapped_column(String , default=None)
@@ -58,3 +59,15 @@ class RecommendationDB(Base):
     uncertainty:Mapped[str] = mapped_column(Text)
     finding_ids:Mapped[list[int]] = mapped_column(JSON)
     investigation:Mapped['InvestigationDB'] = relationship(back_populates='recommendation')
+
+
+# ====================================== Authentication =============================================
+
+class UserDB(Base):
+    __tablename__ = "users"
+
+    id : Mapped[int] = mapped_column(primary_key=True)
+    email : Mapped[str] = mapped_column(String,unique=True,index=True)
+    hashed_password : Mapped[str] = mapped_column(String)
+    created_at : Mapped[datetime] = mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
+

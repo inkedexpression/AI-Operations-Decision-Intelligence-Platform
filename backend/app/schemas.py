@@ -1,7 +1,7 @@
 from typing import Literal
 from datetime import date , datetime
 from enum import Enum
-from pydantic import BaseModel , model_validator , Field , ConfigDict
+from pydantic import BaseModel , model_validator , Field , ConfigDict , EmailStr ,field_validator
 
 class InvestigationStatus(str , Enum):
     RUNNING = "running"
@@ -60,3 +60,29 @@ class InvestigationStatusResponse(BaseModel):
 
 class InvestigationStatusUpdate(BaseModel):
     status : InvestigationStatus
+
+
+# ======================================== Authentication =============================================
+
+class UserCreate(BaseModel):
+    email : EmailStr
+    password : str = Field(min_length=8,max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def password_must_contain_digit(cls,value:str)->str:
+        if not any(character.isdigit() for character in value):
+            raise ValueError("Password must contain atleast one digit")
+        return value
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id : int
+    email : str
+
+class Token(BaseModel):
+
+    access_token : str
+    token_type : str

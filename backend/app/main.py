@@ -15,6 +15,10 @@ from app.schemas import (
     InvestigationResponse
 )
 
+from app.auth import get_current_user
+from app.auth import router as auth_router
+from app.models import UserDB
+
 import time
 from app import analysis
 from app.cache import cache_clear , cache_get , cache_set
@@ -23,13 +27,14 @@ from app.cache import cache_clear , cache_get , cache_set
 Base.metadata.create_all(engine)
 
 app = FastAPI(title="AI Ops Decision")
+app.include_router(auth_router)
 
 
 
-def get_or_404(db:Session,investigation_id:int) -> InvestigationDB:
-    """find and investigation or return 404 error"""
+def get_or_404(db:Session,investigation_id:int,user:UserDB) -> InvestigationDB:
+    """Find an investigation owned by this user, or stop with a 404 error."""
     row = db.get(InvestigationDB,investigation_id)
-    if row is None:
+    if row is None or row.owner_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"investigation {investigation_id} not found"
@@ -43,8 +48,8 @@ def health():
 
 
 @app.post("/investigations",response_model=InvestigationResponse,status_code=status.HTTP_201_CREATED)
-def create_investigation(body:InvestigationCreate,db:Session = Depends(get_db)):
-    row = InvestigationDB(question=body.question,region = body.region , category=body.category)
+def create_investigation(body:InvestigationCreate,db:Session = Depends(get_db),user:UserDB = Depends(get_current_user)):
+    row = InvestigationDB(owner_id = user.id,question=body.question,region = body.region , category=body.category)
     db.add(row) #stages all objects
     db.commit() # saves the changes
     db.refresh(row) # reload it so we have the generated id and timestamp
@@ -53,33 +58,41 @@ def create_investigation(body:InvestigationCreate,db:Session = Depends(get_db)):
 
 
 
-@app.get('/investigations',response_model=list[InvestigationResponse])
-def list_investigations(status_filter:InvestigationStatus | None = Query(default=None , alias="status"),
-                        db:Session=Depends(get_db)):
-    
-    query = select(InvestigationDB).order_by(InvestigationDB.id)
+@app.get("/investigations", response_model=list[InvestigationResponse])
+def list_investigations(
+    status_filter: InvestigationStatus | None = Query(default=None, alias="status"),
+    db: Session = Depends(get_db),
+    user: UserDB = Depends(get_current_user),
+):
+    query = (
+        select(InvestigationDB)
+        .where(InvestigationDB.owner_id == user.id)
+        .order_by(InvestigationDB.id)
+    )
+
     if status_filter is not None:
         query = query.where(InvestigationDB.status == status_filter.value)
+
     return db.scalars(query).all()
 
 
 
 @app.get('/investigations/{investigation_id}',response_model=InvestigationResponse)
-def get_investigation(investigation_id:int,db:Session=Depends(get_db)):
-    return get_or_404(db,investigation_id)
+def get_investigation(investigation_id:int,db:Session=Depends(get_db),user:UserDB=Depends(get_current_user)):
+    return get_or_404(db,investigation_id,user)
 
 
 
 @app.get('/investigations/{investigation_id}/status',response_model=InvestigationStatusResponse)
-def get_investigation_status(investigation_id:int,db:Session=Depends(get_db)):
-    row  = get_or_404(db,investigation_id)
+def get_investigation_status(investigation_id:int,db:Session=Depends(get_db),user:UserDB=Depends(get_current_user)):
+    row  = get_or_404(db,investigation_id,user)
     return InvestigationStatusResponse(id=row.id,status=row.status)
 
 
 
 @app.patch('/investigations/{investigation_id}/status',response_model=InvestigationStatusResponse)
-def update_investigation_status(investigation_id:int,body:InvestigationStatusUpdate,db:Session=Depends(get_db)):
-    row = get_or_404(db,investigation_id)
+def update_investigation_status(investigation_id:int,body:InvestigationStatusUpdate,db:Session=Depends(get_db),user:UserDB=Depends(get_current_user)):
+    row = get_or_404(db,investigation_id,user)
     row.status = body.status.value
     db.commit()
     return InvestigationStatusResponse(id=row.id,status=row.status)
@@ -87,8 +100,8 @@ def update_investigation_status(investigation_id:int,body:InvestigationStatusUpd
 
 
 @app.delete("/investigations/{investigation_id}",status_code=status.HTTP_204_NO_CONTENT)
-def delete_investigation(investigation_id:int,db:Session=Depends(get_db)):
-    row = get_or_404(db,investigation_id)
+def delete_investigation(investigation_id:int,db:Session=Depends(get_db),user:UserDB=Depends(get_current_user)):
+    row = get_or_404(db,investigation_id,user)
     db.delete(row)
     db.commit()
 
@@ -97,8 +110,8 @@ def delete_investigation(investigation_id:int,db:Session=Depends(get_db)):
 
 
 @app.post("/investigations/{investigation_id}/demo-results",response_model=InvestigationResponse)
-def add_demo_results(investigation_id:int,db:Session=Depends(get_db)):
-    row = get_or_404(db,investigation_id)
+def add_demo_results(investigation_id:int,db:Session=Depends(get_db),user:UserDB=Depends(get_current_user)):
+    row = get_or_404(db,investigation_id,user)
     if row.findings:
         raise HTTPException(status_code=400,detail="findings already exists")
 
@@ -133,7 +146,10 @@ def add_demo_results(investigation_id:int,db:Session=Depends(get_db)):
     return row
 
 
-@app.get('/analysis/monthly-revenue')
+
+# ============================================= Cache ====================================================
+
+@app.get('/analysis/monthly-revenue',dependencies=[Depends(get_current_user)])
 def monthly_revenue(
     region:str|None=None,
     category:str|None=None,
@@ -166,7 +182,7 @@ def monthly_revenue(
 
 
 
-@app.get("/analysis/revenue-by-product")
+@app.get("/analysis/revenue-by-product",dependencies=[Depends(get_current_user)])
 def revenue_by_product(region:str):
     started = time.perf_counter()
 
@@ -190,6 +206,6 @@ def revenue_by_product(region:str):
 
 
 
-@app.delete('/analysis/cache')
+@app.delete('/analysis/cache',dependencies=[Depends(get_current_user)])
 def clear_analysis_cache():
     return {'delete_keys':cache_clear()}
