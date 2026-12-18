@@ -56,6 +56,16 @@ Day 9:
 `Register → hash password → save user → login → verify password → return token → send token with later requests → identify user`
 
 
+Day 10:
+# Docker Command
+Command	                            What it does
+docker compose up -d	   Start everything in the background
+docker compose logs -f     api	Follow the API's logs
+docker compose ps         Show running services
+docker compose down	      Stop and remove containers (data kept)
+docker compose down -v	  Same, but also delete the data
+
+
 ## BASICS -------------------------------------------------------------------------------------------
 
 
